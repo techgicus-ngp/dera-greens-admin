@@ -1,0 +1,71 @@
+/* ── Quotation form ────────────────────────────────────────────────────────── */
+.form-page { max-width: 840px; margin: 0 auto; padding: 18px 16px; display: grid; gap: 16px; background: transparent; animation: fade .3s; }
+.form-section h3 { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.form-section h3::before { content: ''; width: 4px; height: 16px; border-radius: 3px; background: linear-gradient(180deg, var(--accent), var(--primary-2)); }
+.plot-picker { display: grid; gap: 10px; }
+.match-list { display: grid; gap: 6px; }
+.match { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: 1px solid var(--border); background: #fff; border-radius: 12px; text-align: left; color: var(--primary-2); transition: all .15s; }
+.match small { margin-left: auto; color: var(--muted); }
+.match:hover { border-color: var(--primary-2); background: #f1f6e6; transform: translateX(2px); }
+.selected-plot { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #e8f7ee, #f1fbf4); border: 1px solid #a7dfba; color: #14532d; }
+.grand {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 26px; border-radius: 26px; color: #fff;
+  background: var(--grad-hero); margin-bottom: 32px; box-shadow: 0 20px 40px rgba(47, 107, 42, .35);
+}
+.grand::after { content: ''; position: absolute; right: -50px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(95, 165, 46, .4), transparent 70%); pointer-events: none; }
+.grand > * { position: relative; z-index: 1; }
+.grand span { font-weight: 700; letter-spacing: .6px; }
+.grand strong { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.grand small { display: block; opacity: .75; }
+
+/* ── Form options (chips, hints) ───────────────────────────────────────────── */
+.opt-block { display: grid; gap: 8px; }
+.opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-chip { border: 1px solid var(--border); background: #fff; color: var(--text-2); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; transition: all .15s; }
+.opt-chip:hover { border-color: var(--primary-2); color: var(--primary-2); }
+.opt-chip.on { background: var(--primary-2); border-color: var(--primary-2); color: #fff; }
+.muted { color: var(--muted); }
+
+/* ── Quotation sheet (preview, print and PDF) — same as the Dera Greens app ── */
+.detail { max-width: 840px; margin: 0 auto; padding: 18px 16px; display: grid; gap: 14px; animation: fade .3s; }
+
+.qs-sheet { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; color: #1f2a1c; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.05); }
+.qs-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #2f6b2a; }
+.qs-head img { width: 54px; height: 54px; object-fit: contain; }
+.qs-title { flex: 1; min-width: 0; } .qs-title h2 { margin: 0; font-size: 19px; color: #1f4d1b; overflow-wrap: anywhere; } .qs-title div { color: #667060; font-size: 12px; }
+.qs-meta { text-align: right; font-size: 12px; } .qs-meta small { display: block; color: #667060; font-size: 11px; margin-top: 2px; }
+.qs-badge { display: inline-block; background: #2f6b2a; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: 1px; padding: 3px 10px; border-radius: 999px; margin-bottom: 4px; }
+
+.qs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.qs-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.qs-sec { background: #f7f9ec; border: 1px solid rgba(47, 107, 42, 0.22); border-radius: 12px; padding: 10px 12px; }
+.qs-sec h5 { margin: 0 0 6px; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: #1f4d1b; }
+.qs-kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; } .qs-kv span { color: #667060; } .qs-kv b { text-align: right; overflow-wrap: anywhere; }
+.qs-kv.total { border-top: 1px dashed rgba(47, 107, 42, 0.22); margin-top: 4px; padding-top: 7px; } .qs-kv.total b { color: #1f4d1b; }
+
+.qs-grand { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: linear-gradient(135deg, #1f4d1b, #2f6b2a); color: #fff; border-radius: 12px; padding: 12px 16px; font-weight: 800; font-size: 15px; }
+.qs-grand span:last-child { font-size: 20px; }
+.qs-sign { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; font-size: 12px; color: #667060; } .qs-sign div { flex: 1; border-top: 1px solid #667060; padding-top: 6px; text-align: center; }
+
+.qs-actions { display: flex; gap: 12px; }
+
+/* A4-width copy that only the PDF builder reads; never visible */
+.qs-offscreen { position: absolute; left: -10000px; top: 0; width: 794px; pointer-events: none; }
+.qs-sheet.qs-fixed { width: 794px; border: 0; border-radius: 0; box-shadow: none; font-size: 13px; }
+
+@media (max-width: 640px) {
+  /* one column on phones: the two stacks dissolve and `order` puts sections back in reading order */
+  .qs-sheet:not(.qs-fixed) .qs-cols { grid-template-columns: 1fr; }
+  .qs-sheet:not(.qs-fixed) .qs-col { display: contents; }
+  .qs-actions { flex-direction: column; }
+}
+
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; }
+  .page-header, .toast-stack, .modal-backdrop, .no-print, .qs-offscreen { display: none !important; }
+  .screen { background: #fff; }
+  .detail { padding: 0; max-width: none; }
+  .qs-sheet { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
