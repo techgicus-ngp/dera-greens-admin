@@ -54,7 +54,7 @@ export function AppShell() {
         <header className="topbar">
           <div className="topbar-title">
             <strong>{env.appName}</strong>
-            <small>Hi, {user.name}</small>
+            <small>Hi,Dera Greens</small>
           </div>
           <button className="icon-btn light" onClick={() => setConfirming(true)} aria-label="Sign out" title="Sign out">
             <LogOut size={20} />
