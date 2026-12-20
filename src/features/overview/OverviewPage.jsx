@@ -39,7 +39,7 @@ export default function OverviewPage() {
       <div className="overview-head">
         <div>
           <p className="eyebrow">{today}</p>
-          <h1 className="greeting">Good {greeting()}, {user.name}</h1>
+          <h1 className="greeting">Good {greeting()}, Team Dera Greens</h1>
           <p className="muted">Here's an overview of your workspace today.</p>
         </div>
         <div className="row gap-8">
