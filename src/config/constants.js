@@ -81,8 +81,9 @@ export const BOOKING_AMOUNT_TIERS = [
 ];
 
 export const PAYMENT_MODES = ['Monthly', 'Seasonal'];
-export const EMI_MONTH_OPTIONS = [18, 24, 35];
+export const EMI_MONTH_OPTIONS = [6,12,18, 24, 35];
 export const DOWN_PAYMENT_OPTIONS = [
+  ['10%', '10% - Down Payment'],
   ['20%', '20% - Down Payment'],
   ['25%', '25% - Down Payment'],
   ['30%', '30% - Down Payment'],

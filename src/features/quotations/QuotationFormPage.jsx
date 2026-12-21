@@ -147,7 +147,7 @@ function QuotationForm({ existing, user }) {
   const submit = async (ev) => {
     ev.preventDefault();
     const errs = {};
-    ['customerName', 'mobileNumber', 'projectName', 'plotNumber', 'plotSize', 'ratePerSqFt'].forEach((k) => {
+    ['customerName', 'mobileNumber', 'projectName', 'plotNumber', 'plotSize',].forEach((k) => {
       if (!String(f[k]).trim()) errs[k] = 'Required';
     });
     setErrors(errs);
@@ -256,7 +256,7 @@ function QuotationForm({ existing, user }) {
                 onChange={(e) => { set('plotSize')(e); setTotalOverride(null); }}
               />
             </Field>
-            <Field label="Rate / sq ft *" error={err('ratePerSqFt')}>
+            <Field label="Rate / sq ft " error={err('ratePerSqFt')}>
               <input
                 type="number" min="0" step="any" value={f.ratePerSqFt}
                 onChange={(e) => { set('ratePerSqFt')(e); setTotalOverride(null); }}
@@ -321,7 +321,7 @@ function QuotationForm({ existing, user }) {
           <Field label="Registration Amount (1% if ≤ ₹30L, else ₹30,000)"><input className="auto" value={formatINR(calc.registration)} readOnly /></Field>
         </Section>
 
-        <Section title="Administrative Charges">
+        {/* <Section title="Administrative Charges">
           <div className="grid-2">
             <Field label="Legal Fees"><input type="number" min="0" step="any" value={f.legalFees} onChange={set('legalFees')} /></Field>
             <Field label="Mutation"><input type="number" min="0" step="any" value={f.mutation} onChange={set('mutation')} /></Field>
@@ -330,7 +330,7 @@ function QuotationForm({ existing, user }) {
           </div>
           <Field label="Society Charges"><input type="number" min="0" step="any" value={f.societyCharges} onChange={set('societyCharges')} /></Field>
           <Field label="Admin Charges Total (without stamp duty & registration)"><input className="auto" value={formatINR(calc.adminCharges)} readOnly /></Field>
-        </Section>
+        </Section> */}
 
         <Section title="Payment Milestone Dates">
           <div className="grid-2">

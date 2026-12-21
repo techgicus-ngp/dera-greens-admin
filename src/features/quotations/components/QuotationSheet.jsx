@@ -57,14 +57,14 @@ export function QuotationSheet({ q, fixed = false, sheetRef }) {
       ['Registration', cur(q.registrationAmount)],
       ['Total', cur(stampReg), true],
     ]],
-    ['Administrative Charges', adminCharges > 0 && [
-      q.legalFees > 0 && ['Legal Fees', cur(q.legalFees)],
-      q.mutation > 0 && ['Mutation', cur(q.mutation)],
-      q.agreement > 0 && ['Agreement', cur(q.agreement)],
-      q.dataEntry > 0 && ['Data Entry', cur(q.dataEntry)],
-      q.societyCharges > 0 && ['Society Charges', cur(q.societyCharges)],
-      ['Total', cur(adminCharges), true],
-    ]],
+    // ['Administrative Charges', adminCharges > 0 && [
+    //   q.legalFees > 0 && ['Legal Fees', cur(q.legalFees)],
+    //   q.mutation > 0 && ['Mutation', cur(q.mutation)],
+    //   q.agreement > 0 && ['Agreement', cur(q.agreement)],
+    //   q.dataEntry > 0 && ['Data Entry', cur(q.dataEntry)],
+    //   q.societyCharges > 0 && ['Society Charges', cur(q.societyCharges)],
+    //   ['Total', cur(adminCharges), true],
+    // ]],
     ['Payment Milestone Dates', [
       q.bookingDate && ['Booking Date', formatDate(q.bookingDate)],
       q.downPaymentDate && ['Down Payment Date', formatDate(q.downPaymentDate)],
