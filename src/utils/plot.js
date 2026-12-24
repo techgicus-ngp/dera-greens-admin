@@ -84,11 +84,11 @@ export const isPriceLocked = (status) => PRICE_LOCKED_STATUSES.has(status);
 
 /** Roads / open spaces are not sellable plots and are hidden everywhere. */
 export function isHiddenType(p) {
-  const t = p.type.toLowerCase().trim();
+  const t = String(p?.type ?? '').toLowerCase().trim();
   if (t === 'road' || t === 'open space' || t === 'openspace' || t.startsWith('road') || t.startsWith('open')) {
     return true;
   }
-  const n = p.plotNo.toLowerCase().trim();
+  const n = String(p?.plotNo ?? '').toLowerCase().trim();
   return n.startsWith('road') || n.startsWith('open') || n.includes('open space') || n.includes('openspace');
 }
 

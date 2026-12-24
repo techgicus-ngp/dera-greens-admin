@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/context/ToastContext';
 import {
-  fetchDefaultMap, fetchMap, renameMap, saveCategoryRates, savePlots, setMapEnabled,
+  getCachedMap, getConfiguredDefaultMapId, renameMap, resolveDefaultMapId, saveCategoryRatesAndPlots, savePlots,
+  setMapEnabled, subscribeMap,
 } from '@/services/mapService';
 import { errorMessage } from '@/utils/format';
 import { isHiddenType, isPriceLocked } from '@/utils/plot';
@@ -9,96 +10,142 @@ import { isHiddenType, isPriceLocked } from '@/utils/plot';
 const plural = (n, w) => `${n} ${w}${n !== 1 ? 's' : ''}`;
 
 /**
- * All server-facing state for the layout dashboard: the loaded map, and every
- * mutation (single edit, bulk edit, rates, enable / rename).
+ * All server-facing state for the layout dashboard: live-subscribed map, and
+ * optimistic mutations (single edit, bulk edit, rates, enable / rename).
  */
 export function useMapDashboard(mapId) {
   const toast = useToast();
-  const [map, setMap] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
+  const knownId = mapId || getConfiguredDefaultMapId();
+  const [map, setMap] = useState(() => (knownId ? getCachedMap(knownId) : null));
+  const [loading, setLoading] = useState(() => !(knownId && getCachedMap(knownId)));
+  const [pendingWrites, setPendingWrites] = useState(0);
   const mapRef = useRef(null);
   mapRef.current = map;
 
-  // ── Load ───────────────────────────────────────────────────────────────────
+  // ── Load / Live Subscription ───────────────────────────────────────────────
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    (mapId ? fetchMap(mapId) : fetchDefaultMap())
-      .then((m) => {
-        if (!alive) return;
-        setMap(m);
-        if (!m) toast.error('Map not found');
-      })
-      .catch((e) => alive && toast.error(`Error loading map: ${errorMessage(e)}`))
-      .finally(() => alive && setLoading(false));
-    return () => { alive = false; };
-  }, [mapId, toast]);
+    let unsub = null;
+
+    const cached = knownId ? getCachedMap(knownId) : null;
+    if (cached) {
+      setMap(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    const startSubscription = (targetId) => {
+      if (!alive) return;
+      if (!targetId) {
+        setMap(null);
+        setLoading(false);
+        toastRef.current.error('Map not found');
+        return;
+      }
+
+      unsub = subscribeMap(
+        targetId,
+        (m) => {
+          if (!alive) return;
+          setMap(m);
+          setLoading(false);
+          if (!m) toastRef.current.error('Map not found');
+        },
+        (e) => {
+          if (!alive) return;
+          setLoading(false);
+          toastRef.current.error(`Error loading map: ${errorMessage(e)}`);
+        },
+      );
+    };
+
+    if (knownId) {
+      startSubscription(knownId);
+    } else {
+      resolveDefaultMapId()
+        .then(startSubscription)
+        .catch((e) => {
+          if (!alive) return;
+          setLoading(false);
+          toastRef.current.error(`Error loading map: ${errorMessage(e)}`);
+        });
+    }
+
+    return () => {
+      alive = false;
+      unsub?.();
+    };
+  }, [knownId]);
 
   const patchMap = useCallback((patch) => setMap((m) => (m ? { ...m, ...patch } : m)), []);
 
-  /** Run a mutation with a shared busy flag and toast handling. */
-  const run = useCallback(
-    async (job, okMessage) => {
-      if (busy || !mapRef.current) return false;
-      setBusy(true);
-      try {
-        const msg = await job(mapRef.current);
-        toast.success(msg ?? okMessage);
-        return true;
-      } catch (e) {
-        toast.error(`Error: ${errorMessage(e)}`);
-        return false;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [busy, toast],
-  );
+  /**
+   * Apply an optimistic state update immediately and sync to Firestore in the
+   * background. On error, mapService refreshes from server to roll back state.
+   */
+  const runOptimistic = useCallback((applyLocal, writeRemote, okMessage) => {
+    const current = mapRef.current;
+    if (!current) return false;
+    applyLocal(current);
+    setPendingWrites((n) => n + 1);
+    writeRemote(current)
+      .then((msg) => toastRef.current.success(msg ?? okMessage))
+      .catch((e) => toastRef.current.error(`Error: ${errorMessage(e)}`))
+      .finally(() => setPendingWrites((n) => Math.max(0, n - 1)));
+    return true;
+  }, []);
 
-  /** Persist `changes` ([{ srNo, plot }]) and mirror them into local state. */
-  const persist = useCallback(
-    async (m, changes) => {
-      await savePlots(m.id, changes);
-      const bySr = new Map(changes.map((c) => [c.srNo, c.plot]));
-      setMap((cur) => (cur ? { ...cur, plots: cur.plots.map((p) => bySr.get(p.srNo) ?? p) } : cur));
-    },
-    [],
-  );
+  const applyPlotPatches = useCallback((changes) => {
+    const bySr = new Map(changes.map((c) => [String(c.srNo), c.plot]));
+    setMap((cur) => (cur ? { ...cur, plots: cur.plots.map((p) => bySr.get(String(p.srNo)) ?? p) } : cur));
+  }, []);
 
   // ── Map-level actions ──────────────────────────────────────────────────────
-  const toggleEnabled = () =>
-    run(async (m) => {
-      const next = !m.isEnabled;
-      await setMapEnabled(m.id, next);
-      patchMap({ isEnabled: next });
-      return `Map "${m.name}" ${next ? 'enabled' : 'disabled'}`;
-    });
+  const toggleEnabled = () => {
+    const m = mapRef.current;
+    if (!m) return false;
+    const next = !m.isEnabled;
+    return runOptimistic(
+      () => patchMap({ isEnabled: next }),
+      () => setMapEnabled(m.id, next).then(() => `Map "${m.name}" ${next ? 'enabled' : 'disabled'}`),
+    );
+  };
 
   const rename = (name) =>
-    run(async (m) => {
-      await renameMap(m.id, name);
-      patchMap({ name });
-      return `Map renamed to "${name}"`;
-    });
+    runOptimistic(
+      () => patchMap({ name }),
+      (m) => renameMap(m.id, name).then(() => `Map renamed to "${name}"`),
+    );
 
   // ── Plot actions ───────────────────────────────────────────────────────────
-  const updatePlot = (updated) =>
-    run(async (m) => {
-      await persist(m, [{ srNo: updated.srNo, plot: updated }]);
-      return 'Plot updated successfully';
-    });
+  const updatePlot = (updated, matchSrNo = updated.srNo) => {
+    const changes = [{ srNo: matchSrNo, plot: updated }];
+    return runOptimistic(
+      () => applyPlotPatches(changes),
+      (m) => savePlots(m.id, changes),
+      'Plot updated successfully',
+    );
+  };
 
-  const bulkUpdate = (srNos, makePatch, message) =>
-    run(async (m) => {
-      const changes = [];
-      for (const p of m.plots) {
-        if (!srNos.has(p.srNo)) continue;
-        changes.push({ srNo: p.srNo, plot: { ...p, ...makePatch(p, m) } });
-      }
-      await persist(m, changes);
-      return message(changes.length);
-    });
+  const bulkUpdate = (srNos, makePatch, message) => {
+    const current = mapRef.current;
+    if (!current) return false;
+    const changes = [];
+    for (const p of current.plots) {
+      if (!srNos.has(p.srNo)) continue;
+      changes.push({ srNo: p.srNo, plot: { ...p, ...makePatch(p, current) } });
+    }
+    if (!changes.length) return true;
+    return runOptimistic(
+      () => applyPlotPatches(changes),
+      (m) => savePlots(m.id, changes),
+      message(changes.length),
+    );
+  };
 
   const bulkStatus = (srNos, status) =>
     bulkUpdate(srNos, () => ({ status }), (n) => `${plural(n, 'plot')} marked ${status}`);
@@ -131,23 +178,51 @@ export function useMapDashboard(mapId) {
       (n) => `Price updated on ${plural(n, 'plot')}`,
     );
 
-  /** Save category rates; optionally write them onto every unlocked plot. */
-  const saveRates = (rates, apply) =>
-    run(async (m) => {
-      await saveCategoryRates(m.id, rates);
-      patchMap({ categoryRates: rates });
-      if (!apply) return 'Category rates saved';
-
-      const changes = [];
-      for (const p of m.plots) {
+  /** Save category rates; optionally write them onto every unlocked plot in one write. */
+  const saveRates = (rates, apply) => {
+    const current = mapRef.current;
+    if (!current) return false;
+    const changes = [];
+    if (apply) {
+      for (const p of current.plots) {
         const r = rates[p.category] ?? 0;
         if (!isHiddenType(p) && !isPriceLocked(p.status) && r > 0) {
           changes.push({ srNo: p.srNo, plot: { ...p, price: Math.round(r * p.areaSqFt) } });
         }
       }
-      if (changes.length) await persist(m, changes);
-      return `Rates saved · price updated on ${plural(changes.length, 'plot')} (Token / Part Payment / Agreement / Sold skipped)`;
-    });
+    }
+    const okMessage = apply
+      ? `Rates saved · price updated on ${plural(changes.length, 'plot')} (Token / Part Payment / Agreement / Sold skipped)`
+      : 'Category rates saved';
 
-  return { map, loading, busy, toggleEnabled, rename, updatePlot, bulkStatus, bulkCategory, bulkPrice, saveRates };
+    return runOptimistic(
+      () => {
+        if (changes.length) {
+          const bySr = new Map(changes.map((c) => [String(c.srNo), c.plot]));
+          setMap((cur) =>
+            cur
+              ? { ...cur, categoryRates: rates, plots: cur.plots.map((p) => bySr.get(String(p.srNo)) ?? p) }
+              : cur,
+          );
+        } else {
+          patchMap({ categoryRates: rates });
+        }
+      },
+      (m) => saveCategoryRatesAndPlots(m.id, rates, changes),
+      okMessage,
+    );
+  };
+
+  return {
+    map,
+    loading,
+    busy: pendingWrites > 0,
+    toggleEnabled,
+    rename,
+    updatePlot,
+    bulkStatus,
+    bulkCategory,
+    bulkPrice,
+    saveRates,
+  };
 }
